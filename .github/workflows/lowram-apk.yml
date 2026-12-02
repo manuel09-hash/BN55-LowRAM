@@ -1,0 +1,114 @@
+name: Build LowRAM APK (v0.3.55)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Banana Native LowRAM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Check out lowram-v55
+        uses: actions/checkout@v4
+        with:
+          ref: lowram-v55
+          fetch-depth: 0
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            zsh ninja-build cmake build-essential git curl \
+            unzip zip pkg-config python3
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up .NET 10
+        shell: bash
+        run: |
+          curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+          bash dotnet-install.sh --channel 10.0
+          echo "$HOME/.dotnet" >> "$GITHUB_PATH"
+          echo "DOTNET_ROOT=$HOME/.dotnet" >> "$GITHUB_ENV"
+
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="$HOME/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+            -o "$RUNNER_TEMP/android-tools.zip"
+          mkdir -p "$RUNNER_TEMP/android-tools"
+          unzip -q "$RUNNER_TEMP/android-tools.zip" -d "$RUNNER_TEMP/android-tools"
+          mv "$RUNNER_TEMP/android-tools/cmdline-tools" \
+            "$ANDROID_HOME/cmdline-tools/latest"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          set -o pipefail
+
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "cmake;3.22.1" \
+            "ndk;28.2.13676358"
+
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Verify LowRAM patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -E 'low_ram_img_cache_max_mb[[:space:]]+640' dm/games/0400486024DEC000/game.tsv
+          grep -E 'low_ram_place_part_mb[[:space:]]+32' dm/games/0400486024DEC000/game.tsv
+          grep -F 'VKTL_FLOOR (256 * VKTL_MIB)' dm/gfx/vk_android/vka_texlimit.h
+          grep -F 'VKTL_PSI_STEP = 2' dm/gfx/vk_android/vka_texlimit.h
+          git log -1 --format='%H %s'
+
+      - name: Build on-device packer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/banana-work"
+          zsh android/ondevice/build.sh \
+            "$RUNNER_TEMP/banana-work" all
+
+      - name: Build separate LowRAM APK
+        shell: bash
+        working-directory: android/app
+        run: |
+          set -euo pipefail
+          bash ./gradlew --no-daemon apk \
+            -PnxGames=0400486024DEC000 \
+            -PnxLive=false \
+            -PnxPlay=false \
+            -PnxApp=lowram \
+            -PnxLabel="Banana Native LowRAM" \
+            -PnxVersion=0.3.55-lowram \
+            -PnxVersionCode=551 \
+            -PnxReleaseKind=preview \
+            -PnxPackStage="$RUNNER_TEMP/banana-work/stage"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: banana-native-lowram-v0.3.55
+          path: android/app/out/nxnative-android-lowram.apk
+          if-no-files-found: error
+          retention-days: 14

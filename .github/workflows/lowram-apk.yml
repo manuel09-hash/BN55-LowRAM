@@ -100,7 +100,7 @@ jobs:
             -PnxPlay=false \
             -PnxApp=lowram \
             -PnxLabel="Banana Native LowRAM" \
-            -PnxVersion=0.3.55-lowram \
+            -PnxVersion=0.3.55-preview \
             -PnxVersionCode=551 \
             -PnxReleaseKind=preview \
             -PnxPackStage="$RUNNER_TEMP/banana-work/stage"

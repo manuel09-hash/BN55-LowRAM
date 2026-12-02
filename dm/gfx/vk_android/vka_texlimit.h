@@ -14,7 +14,7 @@
 #define VKTL_MIB (1ull << 20)
 enum { VKTL_KEEP_FRAMES = 2,      // an image used in the current or the previous frame stays
        VKTL_WS_FRAMES = 8,        // an image used in this frame or the VKTL_WS_FRAMES before it is the scene's working set: the pressure policy never takes it back
-       VKTL_GPU_FRAMES = 30 };   // an image whose content is only the GPU's (rendered, not uploaded): kept whatever its age, unless the system is stalling hard on memory; then it goes after this many unused frames and after every image that can be uploaded again
+       VKTL_GPU_FRAMES = 120 };   // an image whose content is only the GPU's (rendered, not uploaded): kept whatever its age, unless the system is stalling hard on memory; then it goes after this many unused frames and after every image that can be uploaded again
 #define VKTL_FLOOR (256 * VKTL_MIB)
 #define VKTL_12GB (12 * 1024 * VKTL_MIB)   // the 12 GB class: the reserve rules below treat MemTotal at or under this differently
 
@@ -37,10 +37,10 @@ typedef struct {
 //   shrink 25 %            an eighth back is a change of a few hundred MiB at these sizes; a cache that is genuinely in the way of the system is worth that, and
 //                          below 25 % the system is reclaiming what it can and taking the cache's working set away costs more stall than it saves
 // The measured PSI of the phone sets these (the `image cache pressure` diagnostic line); they are env-tunable (DM_VK_IMG_PSI_HOLD / _EASE / _SHRINK, percent)
-#define VKTL_PSI_HOLD 5.0
+#define VKTL_PSI_HOLD 8.0
 #define VKTL_PSI_EASE 2.0
-#define VKTL_PSI_SHRINK 12.0
-enum { VKTL_PSI_STEP = 2 };          // give back at most an eighth of what is not the working set in one update
+#define VKTL_PSI_SHRINK 25.0
+enum { VKTL_PSI_STEP = 4 };          // give back at most an eighth of what is not the working set in one update
 
 // The switches: DM_VK_IMG_RESERVE_MB picks the RAM reserve's rule, DM_VK_IMG_PSI the pressure policy, and the three marks the policy's thresholds
 typedef struct { int mb; int psi; double hold, ease, shrink; int saver; } vktl_cfg;   // saver: DM_VK_RAM_SAVER (Game settings > RAM saver: 1; Strong: 2), below

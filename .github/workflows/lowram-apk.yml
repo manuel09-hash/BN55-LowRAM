@@ -75,10 +75,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -E 'low_ram_img_cache_max_mb[[:space:]]+640' dm/games/0400486024DEC000/game.tsv
+          grep -E 'low_ram_img_cache_max_mb[[:space:]]+960' dm/games/0400486024DEC000/game.tsv
           grep -E 'low_ram_place_part_mb[[:space:]]+32' dm/games/0400486024DEC000/game.tsv
           grep -F 'VKTL_FLOOR (256 * VKTL_MIB)' dm/gfx/vk_android/vka_texlimit.h
-          grep -F 'VKTL_PSI_STEP = 2' dm/gfx/vk_android/vka_texlimit.h
+          grep -F 'VKTL_PSI_STEP = 4' dm/gfx/vk_android/vka_texlimit.h
           git log -1 --format='%H %s'
 
       - name: Build on-device packer

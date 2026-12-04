@@ -339,7 +339,7 @@ static int init_once(void) {
                      vka_driver_tag(), dir, name);
         else VLOG("custom GPU driver %s: %s%s %s", vka_driver_tag(), dir, name, m > 0 ? "is mapped in the process" : "(/proc/self/maps not read: not checked)");
     }
-    { const char *e = getenv("DM_VK_GPL"); int want = !(e && !strcmp(e, "0"));   // restart only: the libraries are made with the device's pipelines
+    { const char *e = getenv("DM_VK_GPL"); int want = e && *e ? strcmp(e, "0") != 0 : (V.driver_id != VK_DRIVER_ID_QUALCOMM_PROPRIETARY);   // restart only: the libraries are made with the device's pipelines
       V.gpl = want && x_gpl && fgpl.graphicsPipelineLibrary && pgpl.graphicsPipelineLibraryFastLinking;
       VLOG("graphics pipeline libraries: %s", V.gpl ? "on (a pipeline the cache lacks is linked from stage libraries, the optimized one is made in the background; DM_VK_GPL=0 off)"
            : !x_gpl ? "not on this device" : !fgpl.graphicsPipelineLibrary ? "extension without the feature" : !pgpl.graphicsPipelineLibraryFastLinking ? "no fast linking" : "off (DM_VK_GPL=0)"); }

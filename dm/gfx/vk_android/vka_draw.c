@@ -609,7 +609,11 @@ static void vrs_pass(const VkRenderingAttachmentInfo *ca, int n, int depth) {
     uint32_t g = atomic_load_explicit(&vka_env_gen, memory_order_relaxed);
     if (g != gen) { gen = g; if (!vka_env_str("DM_VK_VRS_PASSES", list, sizeof list)) snprintf(list, sizeof list, "%s", DM_GAME_VRS_PASSES); have = list[0] != 0; }
     uint32_t s = 1;
-    if (have && VKA_ENV("DM_VK_VRS_COARSE", 0)) {
+    if (VKA_ENV("DM_VK_VRS_ALL3D", 1) && depth && n > 0) {
+        int r = VKA_ENV("DM_VK_VRS_RATE", 2);
+        s = r >= 4 ? 4 : r >= 2 ? 2 : 1;
+        if (s > V.vrs_max) s = V.vrs_max;
+    } else if (have && VKA_ENV("DM_VK_VRS_COARSE", 0)) {
         char shape[128]; size_t bn = 0; shape[0] = 0;
         for (int i = 0; i < n && bn < sizeof shape; i++) if (ca[i].imageView) bn += (size_t)snprintf(shape + bn, sizeof shape - bn, "%sc%d:%d", bn ? " " : "", i, R.cf[i]);
         if (depth && bn < sizeof shape) snprintf(shape + bn, sizeof shape - bn, "%sd:%d", bn ? " " : "", R.df ? R.df : R.sf);

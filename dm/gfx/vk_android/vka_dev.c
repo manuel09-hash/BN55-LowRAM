@@ -216,7 +216,7 @@ static int init_once(void) {
     if (x_pexec) dext[ndext++] = VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME;
     // VK_KHR_fragment_shading_rate, only for DM_VK_VRS (restart): its pipeline rate (vka_draw.c vrs_pass). Off by default: the dynamic state changes every game pipeline
     // On by default for a game whose profile names its passes (vrs_passes): its pipelines then take the rate from the start, and the coarse rate switches live
-    int want_vrs = VKA_ENV("DM_VK_VRS", DM_GAME_VRS_PASSES[0] != 0);
+    int want_vrs = VKA_ENV("DM_VK_VRS", 1);
     int x_vrs = want_vrs && has_ext(de, nde, VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
     if (want_vrs && !x_vrs) VRED("DM_VK_VRS: the device has no VK_KHR_fragment_shading_rate: every pass shades each pixel");
     if (x_vrs) dext[ndext++] = VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME;

@@ -415,6 +415,11 @@ static void prep_words(const dmsh_vk_entry *e, uint64_t key, uint32_t **w, size_
         size_t count = 0;
         uint32_t *precise = vka_spv_precise_depth(*w, *nb / sizeof **w, &count);
         if (precise) { free(*w); *w = precise; *nb = count * sizeof **w; }
+        if (VKA_ENV("DM_VK_FP16", 1)) {
+            size_t rcnt = 0;
+            uint32_t *rel = vka_spv_relaxed_fp16(*w, *nb / sizeof **w, &rcnt);
+            if (rel) { free(*w); *w = rel; *nb = rcnt * sizeof **w; }
+        }
     }
     if (e->flags & DMSH_VK_F_SUBGROUP) single_lane(key, e->stage, w, nb);
     gs_fill(key, e->stage, w, nb);

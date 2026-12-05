@@ -609,7 +609,7 @@ static void vrs_pass(const VkRenderingAttachmentInfo *ca, int n, int depth) {
     uint32_t g = atomic_load_explicit(&vka_env_gen, memory_order_relaxed);
     if (g != gen) { gen = g; if (!vka_env_str("DM_VK_VRS_PASSES", list, sizeof list)) snprintf(list, sizeof list, "%s", DM_GAME_VRS_PASSES); have = list[0] != 0; }
     uint32_t s = 1;
-    if (VKA_ENV("DM_VK_VRS_ALL3D", 1) && depth && n > 0) {
+    if (VKA_ENV("DM_VK_VRS_ALL3D", 1) && depth depth && n > 0depth && n > 0 n == 1) {
         int r = VKA_ENV("DM_VK_VRS_RATE", 2);
         s = r >= 4 ? 4 : r >= 2 ? 2 : 1;
         if (s > V.vrs_max) s = V.vrs_max;

@@ -589,7 +589,7 @@ static void pass_redrawn(vka_img *const *im, int n) {
 typedef struct { VkCommandBuffer cb; uint32_t s; } vrs_arg;
 static void vrs_cmd(const void *a) {
     vrs_arg w; memcpy(&w, a, sizeof w);
-    VkExtent2D e = {w.s, w.s}; VkFragmentShadingRateCombinerOpKHR ops[2] = {VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR, VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR};
+    VkExtent2D e = {w.s, 1}; VkFragmentShadingRateCombinerOpKHR ops[2] = {VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR, VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR};
     V.cmd_fsr(w.cb, &e, ops);
 }
 static uint64_t g_vrs_n, g_vrs_coarse;   // passes begun, those at a coarser rate (vka_vrs_stats)

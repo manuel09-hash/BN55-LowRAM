@@ -72,17 +72,9 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
 
       - name: Verify OoT Turbo + Best-Fit VRAM patch
-        shell: bash
         run: |
-          set -euo pipefail
-          grep -F 'vke_best_fit_waste' dm/gfx/vk_android/vka_extents.h
-          grep -F 'take_best(' dm/gfx/vk_android/vka_imgmem.c
-          grep -F 'PRIVATE -O3' android/host/CMakeLists.txt
-          grep -F 'VKA_ENV("DM_VK_PUSH_DELTA", 1)' dm/gfx/vk_android/vka_draw.c
-          grep -F 'VKA_ENV("DM_VK_PSO_ASYNC", 2)' dm/gfx/vk_android/vka_pso.c
-          grep -F 'evict_superseded_rt_locked' dm/gfx/vk_android/vka_tex.c
-          git log -1 --format='%H %s'
-
+          grep -q vka_fsum_spv dm/gfx/vk_android/vka_shader.c
+          grep -q vka_spv_shuffle_halves dm/gfx/vk_android/vka_shader.c
       - name: Build on-device packer
         shell: bash
         run: |

@@ -410,14 +410,37 @@ static void gs_fill(uint64_t key, int stage, uint32_t **w, size_t *nb) {
     free(*w); *w = o; *nb = on * 4;
 }
 // The library's words for a module, made ready for this device: subgroups of one lane where the stage has none (single_lane), a geometry shader's empty runs filled (gs_fill)
+#include "vka_fsum.h"
+static void shuffle_halves(uint64_t key, int stage, uint32_t **w, size_t *nb) {
+    if (stage < 0 || stage > 7 || g_sg_one[stage]) return;
+    static int on = -1; if (on < 0) on = VKA_ENV("DM_VK_SHUFFLE_HALVES", V.driver_id == VK_DRIVER_ID_MESA_TURNIP) != 0;
+    uint32_t sg = g_sg_pin[stage] ? g_sg_pin[stage] : V.subgroup_min == V.subgroup_max ? V.subgroup_size : 0;
+    if (!on || sg != 64) return;
+    size_t on_w = 0; int ns = 0; char e[256] = ""; uint32_t *o = vka_spv_shuffle_halves(*w, *nb / 4, &on_w, &ns, e, sizeof e);
+    if (!o) { if (e[0]) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VRED("shader %016llx: lane-of-half shuffles not rewritten: %s", (unsigned long long)key, e); } return; }
+    static _Atomic int nm, nsites; int m = atomic_fetch_add(&nm, 1) + 1, t = atomic_fetch_add(&nsites, ns) + ns;
+    if (m <= 4 || !(m & (m - 1))) VLOG("shader %016llx: %d shuffles rewritten as broadcasts (DM_VK_SHUFFLE_HALVES; %d modules, %d total)", (unsigned long long)key, ns, m, t);
+    free(*w); *w = o; *nb = on_w * 4;
+}
+static void fsum(uint64_t key, int stage, uint32_t **w, size_t *nb) {
+    if (stage != DMSH_VK_STAGE_CS || !VKA_ENV("DM_VK_FSUM", 1)) return;
+    VkSubgroupFeatureFlags need = VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_ARITHMETIC_BIT;
+    if ((V.subgroup_ops & need) != need || !(V.subgroup_stages & VK_SHADER_STAGE_COMPUTE_BIT)) return;
+    size_t on = 0; int nc = 0; uint32_t *o = vka_fsum_spv(*w, *nb / 4, &on, &nc);
+    if (!o) return;
+    static _Atomic int nm; static _Atomic long long nca; long long all = atomic_fetch_add(&nca, nc) + nc; int k = atomic_fetch_add(&nm, 1) + 1;
+    if (k <= 4 || k % 64 == 0) VLOG("float atomic adds summed across subgroup first (DM_VK_FSUM): %d modules, %lld calls (%016llx: %d)", k, all, (unsigned long long)key, nc);
+    free(*w); *w = o; *nb = on * 4;
+}
 static void prep_words(const dmsh_vk_entry *e, uint64_t key, uint32_t **w, size_t *nb) {
     if (e->stage == DMSH_VK_STAGE_FS) {   // a pixel shader's arithmetic into FragDepth keeps its rounding (vka_spv_precise_depth); done here, so libraries already on the phone get it too
         size_t count = 0;
         uint32_t *precise = vka_spv_precise_depth(*w, *nb / sizeof **w, &count);
         if (precise) { free(*w); *w = precise; *nb = count * sizeof **w; }
     }
-    if (e->flags & DMSH_VK_F_SUBGROUP) single_lane(key, e->stage, w, nb);
+    if (e->flags & DMSH_VK_F_SUBGROUP) { single_lane(key, e->stage, w, nb); shuffle_halves(key, e->stage, w, nb); }
     gs_fill(key, e->stage, w, nb);
+    fsum(key, e->stage, w, nb);
 }
 // Profile nonuniform_texture_arrays (DM_GAME_NONUNIFORM_TEXTURE_ARRAYS): every library module gets NonUniform on its dynamically indexed sampled-image arrays outside
 // the texture pool (vka_spv_nonuniform), all stages, on a device with shaderSampledImageArrayNonUniformIndexing (enabled with the rest of f12, vka_dev.c). Fire Emblem

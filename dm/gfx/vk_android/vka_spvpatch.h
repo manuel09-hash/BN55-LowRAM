@@ -59,3 +59,4 @@ uint32_t *vka_spv_nonuniform(const uint32_t *w, size_t nw, uint32_t pool_set, ui
 // OpBitcast from the vector to the pointer). NULL with *changed 0: nothing to do or not this case (the module as it is)
 uint32_t *vka_spv_no_int64(const uint32_t *w, size_t nw, size_t *out_nw, int *changed, char *err, size_t errn);
 int vka_spv_declares_int64(const uint32_t *w, size_t nw);   // 1 = the module declares the Int64 capability
+uint32_t *vka_spv_shuffle_halves(const uint32_t *w, size_t nw, size_t *out_nw, int *sites, char *err, size_t errn);
